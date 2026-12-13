@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PCB Metal Recovery Lab</title>
+<meta name="claude:search" content="Interactive educational simulator of metal recovery from printed circuit boards (e-waste recycling). Three tabs: mechanical separation with magnet and eddy current, acid leaching kinetics, and copper electrowinning. Sliders change the simulation live. Similar to a process engineering teaching tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f5f1;--panel:#ffffff;--ink:#1c2a24;--mute:#5d6b64;--line:#d5ddd6;--cu:#c4672d;--fe:#4a6fa5;--pl:#8a8f6a;--ok:#1f7a55;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--panel:#18231d;--ink:#e6efe9;--mute:#93a39a;--line:#2c3b33;--cu:#e0853f;--fe:#7ea3da;--pl:#a9ae85;--ok:#4cc790}}
+:root[data-theme="dark"]{--bg:#0f1713;--panel:#18231d;--ink:#e6efe9;--mute:#93a39a;--line:#2c3b33;--cu:#e0853f;--fe:#7ea3da;--pl:#a9ae85;--ok:#4cc790}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font:700 22px/1.2 Georgia,"Times New Roman",serif;margin:4px 0 2px}
+p.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;font:600 14px inherit;font-family:inherit;cursor:pointer}
+nav button[aria-selected=true]{background:var(--cu);color:#fff;border-color:var(--cu)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fe);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+canvas{width:100%;display:block;border-radius:6px;background:var(--bg)}
+label{display:flex;justify-content:space-between;font-size:14px;margin-top:10px}
+label b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cu)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stats div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-size:12px;color:var(--mute)}
+.stats strong{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.act{margin-top:10px;padding:10px 16px;border:0;border-radius:8px;background:var(--ok);color:#fff;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.eq{font-family:Consolas,monospace;font-size:13px;background:var(--bg);padding:6px 8px;border-radius:6px;margin-top:8px;overflow-x:auto;white-space:nowrap}
+[hidden]{display:none}
+nav button{font-size:12.5px!important;padding:10px 2px!important}
+</style>
+</head>
+<body>
+<main>
+<h1>PCB Metal Recovery Lab</h1>
+<p class="sub">Simplified teaching models of how copper and other metals are recovered from e-waste boards.</p>
+<nav role="tablist">
+<button role="tab" aria-selected="true" data-t="sep">Separation</button>
+<button role="tab" aria-selected="false" data-t="smelt">Smelting</button>
+<button role="tab" aria-selected="false" data-t="leach">Leaching</button>
+<button role="tab" aria-selected="false" data-t="ew">Electrowinning</button>
+</nav>
+
+<section id="sep" class="card">
+<canvas id="c1" width="640" height="320"></canvas>
+<label>Magnet strength <b id="v1a">85%</b></label><input id="mag" type="range" min="0" max="100" value="85">
+<label>Eddy current strength <b id="v1b">80%</b></label><input id="eddy" type="range" min="0" max="100" value="80">
+<label>Feed rate <b id="v1c">6/s</b></label><input id="rate" type="range" min="1" max="15" value="6">
+<div class="stats"><div><strong id="sFe">0%</strong>Iron to magnet bin</div><div><strong id="sCu">0%</strong>Cu/Al to eddy bin</div><div><strong id="sPu">0%</strong>Purity of metal bins</div></div>
+<p class="note">Shredded boards fall past a magnetic drum (pulls iron) and an eddy current separator (kicks out conductive Cu and Al). Plastic and fiberglass drop to residue. Brown = copper/aluminium, blue = iron, olive = plastic.</p>
+</section>
+
+<section id="smelt" class="card" hidden>
+<canvas id="c4" width="640" height="320"></canvas>
+<label>Furnace temperature <b id="v4a">1250 °C</b></label><input id="sT" type="range" min="1000" max="1450" step="10" value="1250">
+<label>Silica flux (slag former) <b id="v4b">25%</b></label><input id="sF" type="range" min="0" max="50" value="25">
+<label>Oxygen enrichment <b id="v4c">30%</b></label><input id="sO" type="range" min="0" max="100" value="30">
+<button class="act" id="tap">Tap the furnace</button>
+<div class="stats"><div><strong id="mCu">0%</strong>Cu to metal phase</div><div><strong id="mLoss">0%</strong>Cu lost to slag/dust</div><div><strong id="mState">–</strong>Bath state</div></div>
+<p class="note">Shredded boards are charged with silica flux. Plastics burn and add heat, oxides float into the slag, and copper melts and collects gold, silver and palladium. Oxygen enrichment raises the effective temperature. Too little or too much flux makes the slag viscous or wasteful, so recovery peaks near 25%. Off-gas goes through an afterburner and scrubber because burning brominated plastics at low temperature forms toxic compounds. Illustrative model only.</p>
+</section>
+
+<section id="leach" class="card" hidden>
+<canvas id="c5" width="640" height="150"></canvas>
+<canvas id="c2" width="640" height="300"></canvas>
+<label>Temperature <b id="v2a">50 °C</b></label><input id="T" type="range" min="20" max="80" value="50">
+<label>Acid concentration (H₂SO₄) <b id="v2b">1.5 M</b></label><input id="C" type="range" min="0.5" max="3" step="0.1" value="1.5">
+<label>Particle size <b id="v2c">2 mm</b></label><input id="D" type="range" min="0.5" max="10" step="0.5" value="2">
+<label>Time <b id="v2d">0 min</b></label><input id="t" type="range" min="0" max="240" value="0">
+<button class="act" id="play">Play leaching run</button>
+<div class="stats"><div><strong id="rCu">0%</strong>Copper dissolved</div><div><strong id="rK">0</strong>Rate constant (1/min)</div><div><strong id="rT">0</strong>Time to 90%</div></div>
+<div class="eq">Cu + H₂SO₄ + H₂O₂ → CuSO₄ + 2 H₂O</div>
+<p class="note">Model: recovery = 1 − e^(−k·t), with k rising with temperature (Arrhenius) and acid strength, and falling with larger particles. Real rates depend on oxidant dosing, mixing and board liberation.</p>
+</section>
+
+<section id="ew" class="card" hidden>
+<canvas id="c3" width="640" height="300"></canvas>
+<label>Current <b id="v3a">20 A</b></label><input id="I" type="range" min="1" max="50" value="20">
+<label>Current efficiency <b id="v3b">92%</b></label><input id="eff" type="range" min="70" max="99" value="92">
+<label>Cell voltage <b id="v3c">2.0 V</b></label><input id="V" type="range" min="1.8" max="3" step="0.1" value="2.0">
+<label>Run time <b id="v3d">0 h</b></label><input id="h" type="range" min="0" max="24" step="0.5" value="0">
+<button class="act" id="play2">Play electrowinning run</button>
+<div class="stats"><div><strong id="eM">0 g</strong>Copper plated</div><div><strong id="eT">0 mm</strong>Deposit thickness</div><div><strong id="eE">0</strong>kWh per kg Cu</div></div>
+<div class="eq">Cu²⁺ + 2e⁻ → Cu (cathode) &nbsp; m = η·I·t·M / (n·F)</div>
+<p class="note">Copper from the leach solution plates onto the cathode. Mass follows Faraday's law; energy per kilogram rises with voltage and falls with efficiency. Thickness assumes a 0.5 m² cathode face.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['sep','smelt','leach','ew'].forEach(s=>$(s).hidden=s!==b.dataset.t);
+});
+function bind(ids,fn){ids.forEach(([id,out,fmt])=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);fn&&fn()}))}
+
+/* ---------- Separation ---------- */
+const c1=$('c1'),x1=c1.getContext('2d');
+bind([['mag','v1a',v=>v+'%'],['eddy','v1b',v=>v+'%'],['rate','v1c',v=>v+'/s']]);
+let P=[],cnt={Fe:[0,0],Cu:[0,0],PL:[0,0],binA:{Fe:0,o:0},binB:{Cu:0,o:0}},last=0,acc=0;
+const BX={A:90,B:320,C:550};
+function spawn(){
+  const r=Math.random(),m=$('mag').value/100,e=$('eddy').value/100;
+  let type=r<.2?'Fe':r<.5?'Cu':'PL',route='C';
+  if(type==='Fe'&&Math.random()<m)route='A';
+  else if(type==='Cu'&&Math.random()<e)route='B';
+  else if(type==='PL'&&Math.random()<.04*m)route='A';
+  else if(type==='PL'&&Math.random()<.05*e)route='B';
+  P.push({type,route,x:320+(Math.random()-.5)*30,y:20,vx:0,s:3+Math.random()*3});
+  cnt[type][0]++;
+}
+function stepSep(dt){
+  const rate=+$('rate').value;acc+=dt*rate;
+  while(acc>=1){spawn();acc--}
+  for(const p of P){
+    p.y+=70*dt;
+    const tx=BX[p.route];
+    if(p.route==='A'&&p.y>90)p.x+=(tx-p.x)*Math.min(1,dt*2.5);
+    if(p.route==='B'&&p.y>170)p.x+=(tx-p.x)*Math.min(1,dt*3);
+    if(p.route==='C')p.x+=(tx-p.x)*Math.min(1,dt*.6*(p.y>200?1:0));
+    if(p.y>300&&!p.done){p.done=1;
+      if(p.route==='A'){cnt.binA[p.type==='Fe'?'Fe':'o']++}
+      if(p.route==='B'){cnt.binB[p.type==='Cu'?'Cu':'o']++}
+      if(p.route==='C'&&p.type!=='PL')cnt[p.type][1]++;
+    }
+  }
+  P=P.filter(p=>p.y<312);
+  const fe=cnt.Fe[0]?cnt.binA.Fe/cnt.Fe[0]:0,cu=cnt.Cu[0]?cnt.binB.Cu/cnt.Cu[0]:0;
+  const good=cnt.binA.Fe+cnt.binB.Cu,tot=good+cnt.binA.o+cnt.binB.o;
+  $('sFe').textContent=Math.round(fe*100)+'%';$('sCu').textContent=Math.round(cu*100)+'%';
+  $('sPu').textContent=tot?Math.round(good/tot*100)+'%':'–';
+}
+function drawSep(){
+  const x=x1;x.clearRect(0,0,640,320);
+  x.fillStyle=css('--line');x.fillRect(300,0,40,12);
+  x.strokeStyle=css('--mute');x.lineWidth=2;
+  x.beginPath();x.arc(250,100,30,0,7);x.stroke();
+  const ra=performance.now()/500;for(let i=0;i<4;i++){const a=ra+i*1.57;x.beginPath();x.moveTo(250,100);x.lineTo(250+Math.cos(a)*30,100+Math.sin(a)*30);x.stroke()}
+  x.fillStyle=css('--fe');x.globalAlpha=.25;x.fill();x.globalAlpha=1;
+  x.fillStyle=css('--ink');x.font='12px sans-serif';x.fillText('Magnet',226,146);
+  x.strokeStyle=css('--cu');x.strokeRect(375,165,50,26);x.fillStyle=css('--ink');x.fillText('Eddy',388,182);
+  [['A','Iron'],['B','Cu / Al'],['C','Residue']].forEach(([k,l])=>{
+    x.strokeStyle=css('--line');x.strokeRect(BX[k]-60,300,120,16);x.fillStyle=css('--mute');x.fillText(l,BX[k]-16,312)});
+  for(const p of P){x.fillStyle=p.type==='Fe'?css('--fe'):p.type==='Cu'?css('--cu'):css('--pl');
+    x.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
+}
+
+/* ---------- Leaching ---------- */
+const c2=$('c2'),x2=c2.getContext('2d');
+bind([['T','v2a',v=>v+' °C'],['C','v2b',v=>(+v).toFixed(1)+' M'],['D','v2c',v=>v+' mm'],['t','v2d',v=>v+' min']],drawLeach);
+function kfun(){
+  const T=+$('T').value+273.15,C=+$('C').value,D=+$('D').value,Ea=45000,R=8.314;
+  return .012*Math.exp(-Ea/R*(1/T-1/323.15))*Math.pow(C/1.5,.6)/Math.sqrt(D/2);
+}
+function drawLeach(){
+  const x=x2,k=kfun(),t=+$('t').value,W=640,H=300,L=44,B=30;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle=css('--line');x.fillStyle=css('--mute');x.font='11px sans-serif';
+  for(let i=0;i<=4;i++){const y=H-B-(H-B-14)*i/4;x.beginPath();x.moveTo(L,y);x.lineTo(W-10,y);x.stroke();x.fillText(i*25+'%',6,y+4)}
+  for(let m=0;m<=240;m+=60){const xx=L+(W-L-10)*m/240;x.fillText(m+' min',xx-14,H-10)}
+  x.strokeStyle=css('--cu');x.lineWidth=3;x.beginPath();
+  for(let m=0;m<=240;m+=2){const r=1-Math.exp(-k*m),xx=L+(W-L-10)*m/240,y=H-B-(H-B-14)*r;m?x.lineTo(xx,y):x.moveTo(xx,y)}
+  x.stroke();
+  const r=1-Math.exp(-k*t),px=L+(W-L-10)*t/240,py=H-B-(H-B-14)*r;
+  x.fillStyle=css('--ok');x.beginPath();x.arc(px,py,7,0,7);x.fill();
+  $('rCu').textContent=Math.round(r*100)+'%';$('rK').textContent=k.toFixed(3);
+  const t90=Math.log(10)/k;$('rT').textContent=t90>240?'>240 min':Math.round(t90)+' min';
+}
+let pl=0;$('play').onclick=()=>{
+  if(pl){clearInterval(pl);pl=0;return}
+  if(+$('t').value>=240)$('t').value=0;
+  pl=setInterval(()=>{const e=$('t');e.value=+e.value+2;$('v2d').textContent=e.value+' min';drawLeach();if(+e.value>=240){clearInterval(pl);pl=0}},40)};
+
+/* ---------- Electrowinning ---------- */
+const c3=$('c3'),x3=c3.getContext('2d');
+bind([['I','v3a',v=>v+' A'],['eff','v3b',v=>v+'%'],['V','v3c',v=>(+v).toFixed(1)+' V'],['h','v3d',v=>v+' h']],drawEW);
+function ewCalc(){
+  const I=+$('I').value,e=$('eff').value/100,h=+$('h').value,V=+$('V').value,F=96485,M=63.55;
+  const m=e*I*h*3600*M/(2*F);
+  const th=m/8.96/5000*10;
+  const kwh=V*2*F/(M*e)/3.6e6*1000/1000*1;
+  return {m,th,kwh:V*2*F/(M*e)/3600};
+}
+function drawEW(){
+  const x=x3,r=ewCalc();x.clearRect(0,0,640,300);
+  x.fillStyle=css('--fe');x.globalAlpha=.18;x.fillRect(120,50,400,220);x.globalAlpha=1;
+  x.strokeStyle=css('--mute');x.lineWidth=2;x.strokeRect(120,50,400,220);
+  x.fillStyle=css('--mute');x.fillRect(180,30,10,200);
+  x.fillStyle=css('--mute');x.fillRect(450,30,10,200);
+  const w=Math.min(60,r.th*30);
+  x.fillStyle=css('--cu');x.fillRect(450-w,30,w,200);x.fillRect(460,30,w,200);
+  x.fillStyle=css('--ink');x.font='12px sans-serif';
+  x.fillText('Anode (+)',150,248);x.strokeStyle=css('--mute');x.lineWidth=1;for(let i=0;i<6;i++){const t=(performance.now()/1500+i/6)%1;x.beginPath();x.arc(185+Math.sin(t*9+i)*8,230-t*170,2+t*2,0,7);x.stroke()}x.fillText('O₂',172,24);x.fillText('Cathode (−)',420,248);x.fillText('Cu²⁺ solution',260,160);
+  x.fillStyle=css('--cu');
+  const n=Math.round(+$('I').value/2);
+  for(let i=0;i<n;i++){const t=(performance.now()/900+i/n)%1;x.beginPath();x.arc(200+t*(250-(w)),70+((i*53)%150),3,0,7);x.fill()}
+  $('eM').textContent=r.m<1000?Math.round(r.m)+' g':(r.m/1000).toFixed(2)+' kg';
+  $('eT').textContent=r.th.toFixed(2)+' mm';$('eE').textContent=r.kwh.toFixed(2);
+}
+let pl2=0;$('play2').onclick=()=>{
+  if(pl2){clearInterval(pl2);pl2=0;return}
+  if(+$('h').value>=24)$('h').value=0;
+  pl2=setInterval(()=>{const e=$('h');e.value=+e.value+.25;$('v3d').textContent=e.value+' h';drawEW();if(+e.value>=24){clearInterval(pl2);pl2=0}},50)};
+
+/* ---------- Smelting ---------- */
+const c4=$('c4'),x4=c4.getContext('2d');
+bind([['sT','v4a',v=>v+' °C'],['sF','v4b',v=>v+'%'],['sO','v4c',v=>v+'%']]);
+let SP=[],SG=[],tapT=0,sAcc=0,sLast=performance.now()/1000;
+$('tap').onclick=()=>{tapT=2.5};
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',');
+function smeltCalc(){
+  const T=+$('sT').value+0.8*(+$('sO').value),F=+$('sF').value;
+  const melt=1/(1+Math.exp(-(T-1180)/30)),visc=Math.max(0,1-Math.abs(F-25)/25);
+  return {T,melt,rec:melt*(0.86+0.13*visc),state:melt<.2?'Solid':melt<.85?'Slushy':'Molten'};
+}
+function drawSmelt(){
+  const x=x4,now=performance.now()/1000,dt=Math.min(.05,now-sLast);sLast=now;
+  const c=smeltCalc(),hot=Math.min(1,Math.max(0,(c.T-1000)/450)),F=+$('sF').value,O=+$('sO').value;
+  const top=170,slagH=30+F*1.2;
+  x.clearRect(0,0,640,320);
+  x.fillStyle=css('--line');x.beginPath();x.moveTo(150,100);x.lineTo(490,100);x.lineTo(450,290);x.lineTo(190,290);x.closePath();x.fill();
+  x.save();x.beginPath();x.moveTo(170,110);x.lineTo(470,110);x.lineTo(437,272);x.lineTo(203,272);x.closePath();x.clip();
+  x.fillStyle=css('--bg');x.fillRect(0,100,640,180);
+  x.fillStyle='rgb('+mix([70,75,70],[210,175,60],hot)+')';x.fillRect(140,top,360,slagH);
+  x.fillStyle='rgb('+mix([90,90,95],[235,120,50],hot)+')';x.fillRect(140,top+slagH,360,110);
+  x.fillStyle='rgba(255,255,255,.9)';x.font='12px sans-serif';
+  x.fillText('Slag',300,top+slagH/2+4);x.fillText('Copper phase (+ Au, Ag, Pd)',235,top+slagH+40);
+  if(c.melt>.3){x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1;
+    for(let i=0;i<14;i++){const t=(now*(.2+O/200)+i/14)%1;x.beginPath();x.arc(220+(i*37)%230+Math.sin(now*3+i)*4,270-t*(270-top),2+t*2,0,7);x.stroke()}}
+  x.restore();
+  x.fillStyle=css('--mute');x.fillRect(110,196,30,18);
+  const fl=20+O*.5+Math.sin(now*30)*4;
+  for(let k=0;k<3;k++){x.fillStyle=['#e5532b','#f29a2e','#ffe08a'][k];const L=fl*(1-k*.3);x.beginPath();x.moveTo(140,197+k*3);x.lineTo(140+L+Math.random()*4,205);x.lineTo(140,213-k*3);x.fill()}
+  sAcc+=dt;while(sAcc>.14){sAcc-=.14;SP.push({x:290+Math.random()*60,y:24,m:Math.random()<.6,s:4+Math.random()*3})}
+  x.fillStyle=css('--mute');x.fillRect(285,0,80,16);x.fillText('Shredded PCB feed',372,12);
+  for(const p of SP){p.y+=110*dt;x.fillStyle=p.m?css('--cu'):css('--pl');x.fillRect(p.x,p.y,p.s,p.s);
+    if(p.y>top){p.dead=1;if(!p.m)SG.push({x:p.x,y:top,r:5,a:.7})}}
+  SP=SP.filter(p=>!p.dead);
+  x.strokeStyle=css('--mute');x.lineWidth=2;x.fillStyle='rgba(229,83,43,'+(.1+.3*hot)+')';
+  x.fillRect(495,45,130,60);x.strokeRect(495,45,130,60);x.fillStyle=css('--mute');x.fillText('Afterburner + scrubber',495,120);
+  if(Math.random()<.3)SG.push({x:280+Math.random()*80,y:top,r:4,a:.35});
+  for(const g of SG){g.y-=45*dt;g.r+=6*dt;g.a-=.1*dt;if(g.y<75)g.x+=70*dt;
+    x.fillStyle='rgba(140,140,140,'+Math.max(0,g.a)+')';x.beginPath();x.arc(g.x,g.y,g.r,0,7);x.fill()}
+  SG=SG.filter(g=>g.a>0&&g.x<620).slice(-250);
+  if(tapT>0){tapT-=dt;x.strokeStyle='rgb('+mix([90,90,95],[235,120,50],hot)+')';x.lineWidth=6;x.beginPath();x.moveTo(441,250);x.lineTo(525,250);x.lineTo(525,296);x.stroke()}
+  x.strokeStyle=css('--mute');x.lineWidth=2;x.strokeRect(500,296,50,22);x.fillStyle=css('--mute');x.fillText('Ladle',556,312);
+  $('mCu').textContent=Math.round(c.rec*100)+'%';$('mLoss').textContent=Math.round((1-c.rec)*100)+'%';$('mState').textContent=c.state;
+}
+
+/* ---------- Leach reactor ---------- */
+const c5=$('c5'),x5=c5.getContext('2d');
+const RP=Array.from({length:45},()=>({a:Math.random()*6.28,r:30+Math.random()*120,y:45+Math.random()*85,s:Math.random()}));
+function drawReactor(){
+  const x=x5,now=performance.now()/1000,r=1-Math.exp(-kfun()*+$('t').value),Tn=+$('T').value;
+  x.clearRect(0,0,640,150);
+  x.fillStyle='rgba(30,120,220,'+(.08+.5*r)+')';x.fillRect(190,30,260,110);
+  x.strokeStyle=css('--mute');x.lineWidth=3;x.strokeRect(190,30,260,110);
+  x.fillStyle=css('--mute');x.fillRect(317,6,6,100);
+  x.save();x.translate(320,106);x.scale(Math.cos(now*(3+Tn/20)),1);x.fillRect(-35,-3,70,6);x.restore();
+  for(const p of RP){
+    const ang=p.a+now*(.8+p.s)*(1+Tn/60),px=320+Math.cos(ang)*p.r*.8,py=Math.min(134,Math.max(36,p.y+Math.sin(ang*2)*8));
+    const sz=(+$('D').value*.8+1)*(1-r)*(.6+p.s*.6);
+    if(sz<.3)continue;x.fillStyle=css('--cu');x.fillRect(px-sz/2,py-sz/2,sz,sz)}
+  x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1;
+  for(let i=0;i<12;i++){const t=(now*.5+i/12)%1;x.beginPath();x.arc(205+(i*53)%230,135-t*100,2+t*2,0,7);x.stroke()}
+  x.fillStyle=css('--ink');x.font='12px sans-serif';x.fillText('Stirred reactor',20,24);x.fillText('Cu in solution: '+Math.round(r*100)+'%',470,24);
+}
+
+/* ---------- Loop ---------- */
+function loop(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(!$('sep').hidden){stepSep(dt);drawSep()}
+  if(!$('ew').hidden)drawEW();
+  if(!$('smelt').hidden)drawSmelt();
+  if(!$('leach').hidden)drawReactor();
+  requestAnimationFrame(loop)}
+drawLeach();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
